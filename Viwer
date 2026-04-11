@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>View Only URL Viewer</title>
+  <style>
+    body {
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      height: 100vh;
+      background: #111;
+    }
+
+    .frame-container {
+      position: relative;
+      width: 50%;
+      height: 50%;
+      border: 1px solid #333;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* Transparent overlay to block clicks */
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Page 1 -->
+  <div class="frame-container">
+    <iframe src="https://script.google.com/a/macros/hosexperts.com/s/AKfycbz2PE158kDLPkXeU1qcMFxiq0U8jUH7Wo2GvFvtk9La4LkJvc9C1rFcghLI_R7Y25iO/exec"></iframe>
+    <div class="overlay"></div>
+  </div>
+
+  <!-- Page 2 -->
+  <div class="frame-container">
+    <iframe src="https://script.google.com/a/macros/hosexperts.com/s/AKfycbzjfF64KVVmYFEsq336yvQK6whF8SmltyuHSZq5gNWroisdR11d5bpby9AMNcaLpOynIw/exec"></iframe>
+    <div class="overlay"></div>
+  </div>
+
+  <!-- Page 3 -->
+  <div class="frame-container">
+    <iframe src="https://script.google.com/a/macros/hosexperts.com/s/AKfycby4LxQdpfLpPb3ieIzZ1woDIUnVFqbp8qrEpffLZjFTyvQfZcfAgrumthA9hdA4ykAh/exec"></iframe>
+    <div class="overlay"></div>
+  </div>
+
+  <!-- Page 4 -->
+  <div class="frame-container">
+    <iframe src="https://script.google.com/a/macros/hosexperts.com/s/AKfycby9S0uBRkV1LUWrTSXeF4q_s4GUuu8cl1GNU2mk_El0RTBl5jsw0qZAUq03oiJkcqFavA/exec"></iframe>
+    <div class="overlay"></div>
+  </div>
+
+</body>
+</html>
