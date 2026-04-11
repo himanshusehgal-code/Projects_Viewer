@@ -61,6 +61,12 @@
     <iframe src="https://script.google.com/a/macros/hosexperts.com/s/AKfycby9S0uBRkV1LUWrTSXeF4q_s4GUuu8cl1GNU2mk_El0RTBl5jsw0qZAUq03oiJkcqFavA/exec"></iframe>
     <div class="overlay"></div>
   </div>
-
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(() => console.log("✅ Service Worker Registered"))
+      .catch(err => console.log("❌ SW Error:", err));
+  }
+</script>
 </body>
 </html>
