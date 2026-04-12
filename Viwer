@@ -78,18 +78,6 @@
       display: none;
     }
 
-    /* --- SESSION BANNER --- */
-    #sessionBanner {
-      background: #b91c1c;
-      color: white;
-      text-align: center;
-      padding: 8px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      display: none; /* Hidden until logged in */
-      z-index: 20;
-    }
-
     /* --- APP VIEWER STYLES --- */
     #appContainer {
       display: none; /* Hidden until logged in */
@@ -106,9 +94,9 @@
     }
 
     iframe {
-      width: 111.11%; 
-      height: 111.11%; 
-      transform: scale(0.9);
+      width: 200%; 
+      height: 500%; 
+      transform: scale(0.7);
       transform-origin: top left;
       border: none;
       background: #000;
@@ -182,15 +170,11 @@
   <div class="login-box">
     <h2>Secure Access</h2>
     <p style="font-size: 0.85rem; color: #9ca3af; margin-bottom: 20px;">Enter credentials to view live projects.</p>
-    <div id="errorMsg">Invalid Password. Try again.</div>
+    <div id="errorMsg">Invalid Email or Password.</div>
     <input type="email" id="emailInput" placeholder="Enter your Email" required>
     <input type="password" id="passInput" placeholder="Enter Password" required>
     <button onclick="handleLogin()">View Projects</button>
   </div>
-</div>
-
-<div id="sessionBanner">
-  ⚠️ Portal available for 1 Hour only. View Only Mode for Live Projects. Time remaining: <span id="timeRemaining">60:00</span>
 </div>
 
 <div id="appContainer">
@@ -207,72 +191,21 @@
 </div>
 
 <script>
-  // --- AUTHENTICATION & SESSION LOGIC ---
-  const HARDCODED_PASS = "HS4528";
-  const SESSION_DURATION = 60 * 60 * 1000; // 1 Hour in milliseconds
-  const MEMORY_DURATION = 24 * 60 * 60 * 1000; // 24 Hours in milliseconds
-  let sessionTimer;
-  let countdownInterval;
-
-  function checkAuth() {
-    const authData = JSON.parse(localStorage.getItem("hsViewerAuth"));
-    const now = new Date().getTime();
-
-    if (authData && authData.email && (now - authData.loginTime < MEMORY_DURATION)) {
-      // Valid for 24 hours, show app and start the 1-hour view session
-      startAppSession();
-    } else {
-      // Show login
-      document.getElementById("loginOverlay").style.display = "flex";
-      document.getElementById("appContainer").style.display = "none";
-    }
-  }
-
+  // --- AUTHENTICATION LOGIC (Strict & No Memory) ---
   function handleLogin() {
-    const email = document.getElementById("emailInput").value.trim();
+    const email = document.getElementById("emailInput").value.trim().toLowerCase();
     const pass = document.getElementById("passInput").value.trim();
     const errorMsg = document.getElementById("errorMsg");
 
-    if (!email) {
-      errorMsg.innerText = "Please enter your email.";
-      errorMsg.style.display = "block";
-      return;
-    }
-
-    if (pass === HARDCODED_PASS) {
-      const now = new Date().getTime();
-      localStorage.setItem("hsViewerAuth", JSON.stringify({ email: email, loginTime: now }));
-      startAppSession();
+    // Check specific email AND password
+    if (email === "himanshusehgal320@gmail.com" && pass === "0000") {
+      document.getElementById("loginOverlay").style.display = "none";
+      document.getElementById("appContainer").style.display = "flex";
+      errorMsg.style.display = "none";
+      renderPage(); // Load the first app only after successful login
     } else {
-      errorMsg.innerText = "Invalid Password. Try again.";
       errorMsg.style.display = "block";
     }
-  }
-
-  function startAppSession() {
-    document.getElementById("loginOverlay").style.display = "none";
-    document.getElementById("sessionBanner").style.display = "block";
-    document.getElementById("appContainer").style.display = "flex";
-    
-    // Start countdown timer for 1 Hour display
-    let timeLeft = 3600; // 60 minutes in seconds
-    countdownInterval = setInterval(() => {
-      timeLeft--;
-      let m = Math.floor(timeLeft / 60);
-      let s = timeLeft % 60;
-      document.getElementById("timeRemaining").innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
-      if (timeLeft <= 0) clearInterval(countdownInterval);
-    }, 1000);
-
-    // Kick user out after 1 hour
-    sessionTimer = setTimeout(() => {
-      alert("Your 1-hour viewing session has expired.");
-      localStorage.removeItem("hsViewerAuth"); // Clear login
-      location.reload();
-    }, SESSION_DURATION);
-
-    // Load the first page
-    renderPage();
   }
 
   // --- VIEWER LOGIC ---
@@ -286,7 +219,6 @@
 
   const emailParam = "?email=himanshusehgal320@gmail.com";
 
-  // Maine yahan 4th element aapka Google Drive video embed format me daal diya hai
   const links = [
     "https://script.google.com/macros/s/AKfycbz2PE158kDLPkXeU1qcMFxiq0U8jUH7Wo2GvFvtk9La4LkJvc9C1rFcghLI_R7Y25iO/exec" + emailParam,
     "https://script.google.com/macros/s/AKfycbzjfF64KVVmYFEsq336yvQK6whF8SmltyuHSZq5gNWroisdR11d5bpby9AMNcaLpOynIw/exec" + emailParam,
@@ -329,9 +261,6 @@
       renderPage();
     }
   }
-
-  // Initialize Auth Check on load
-  checkAuth();
 
 </script>
 
