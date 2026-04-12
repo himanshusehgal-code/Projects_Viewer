@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>App Viewer</title>
+  <title>Live Projects Viewer</title>
 
   <style>
     :root {
@@ -14,6 +14,7 @@
       --text-light: #f3f4f6;
       --text-muted: #9ca3af;
       --disabled: #374151;
+      --error: #ef4444;
     }
 
     body {
@@ -27,36 +28,99 @@
       overflow: hidden; 
     }
 
-    /* Iframe Container */
+    /* --- LOGIN OVERLAY STYLES --- */
+    #loginOverlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+
+    .login-box {
+      background: #1f2937;
+      padding: 40px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 350px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      text-align: center;
+    }
+
+    .login-box h2 {
+      margin-top: 0;
+      margin-bottom: 20px;
+    }
+
+    .login-box input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      background: #111;
+      color: white;
+      box-sizing: border-box;
+    }
+
+    .login-box button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    #errorMsg {
+      color: var(--error);
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+      display: none;
+    }
+
+    /* --- SESSION BANNER --- */
+    #sessionBanner {
+      background: #b91c1c;
+      color: white;
+      text-align: center;
+      padding: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: none; /* Hidden until logged in */
+      z-index: 20;
+    }
+
+    /* --- APP VIEWER STYLES --- */
+    #appContainer {
+      display: none; /* Hidden until logged in */
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
     .viewer-container {
       position: relative;
       flex: 1; 
       width: 100%;
-      overflow: hidden; /* Bahar ka scroll hide karne ke liye */
+      overflow: hidden; 
     }
 
-    /* 90% Zoom & Unclickable Logic */
     iframe {
-      /* 90% zoom effect laane ke liye size badhakar scale down kiya gaya hai */
-      width: 111.11%; /* 100% / 0.9 */
+      width: 111.11%; 
       height: 111.11%; 
       transform: scale(0.9);
       transform-origin: top left;
-      
       border: none;
-      background: #ffffff;
+      background: #000;
       opacity: 0;
       transition: opacity 0.3s ease;
-      
-      /* YEH LINE SAB KUCH UNCLICKABLE BANA DEGI (Scrolling bhi band ho jayegi) */
-      pointer-events: none; 
+      pointer-events: none; /* Makes everything unclickable */
     }
 
     iframe.loaded {
       opacity: 1;
     }
 
-    /* Loading Spinner */
     .loader {
       position: absolute;
       top: 50%;
@@ -72,13 +136,8 @@
       z-index: -1;
     }
 
-    .loader.active {
-      display: block;
-    }
-
-    @keyframes spin {
-      to { transform: translate(-50%, -50%) rotate(360deg); }
-    }
+    .loader.active { display: block; }
+    @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 
     /* Controls */
     .controls {
@@ -105,43 +164,118 @@
       transition: background 0.2s, transform 0.1s;
     }
 
-    button:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    button:active:not(:disabled) {
-      transform: scale(0.96);
-    }
-
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:active:not(:disabled) { transform: scale(0.96); }
     button:disabled {
       background: var(--disabled);
       color: var(--text-muted);
       cursor: not-allowed;
     }
 
-    .page-info {
-      font-size: 0.95rem;
-      font-weight: 500;
-      min-width: 100px;
-      text-align: center;
-    }
+    .page-info { font-size: 0.95rem; font-weight: 500; min-width: 100px; text-align: center; }
   </style>
 </head>
 
 <body>
 
-<div class="viewer-container">
-  <div class="loader" id="loader"></div>
-  <iframe id="frame" title="Web App Viewer Content"></iframe>
+<div id="loginOverlay">
+  <div class="login-box">
+    <h2>Secure Access</h2>
+    <p style="font-size: 0.85rem; color: #9ca3af; margin-bottom: 20px;">Enter credentials to view live projects.</p>
+    <div id="errorMsg">Invalid Password. Try again.</div>
+    <input type="email" id="emailInput" placeholder="Enter your Email" required>
+    <input type="password" id="passInput" placeholder="Enter Password" required>
+    <button onclick="handleLogin()">View Projects</button>
+  </div>
 </div>
 
-<div class="controls">
-  <button id="prevBtn" aria-label="Previous Page">⬅ Prev</button>
-  <span class="page-info" id="pageInfo"></span>
-  <button id="nextBtn" aria-label="Next Page">Next ➡</button>
+<div id="sessionBanner">
+  ⚠️ Portal available for 1 Hour only. View Only Mode for Live Projects. Time remaining: <span id="timeRemaining">60:00</span>
+</div>
+
+<div id="appContainer">
+  <div class="viewer-container">
+    <div class="loader" id="loader"></div>
+    <iframe id="frame" title="Web App Viewer Content"></iframe>
+  </div>
+
+  <div class="controls">
+    <button id="prevBtn" aria-label="Previous Page">⬅ Prev</button>
+    <span class="page-info" id="pageInfo"></span>
+    <button id="nextBtn" aria-label="Next Page">Next ➡</button>
+  </div>
 </div>
 
 <script>
+  // --- AUTHENTICATION & SESSION LOGIC ---
+  const HARDCODED_PASS = "HS4528";
+  const SESSION_DURATION = 60 * 60 * 1000; // 1 Hour in milliseconds
+  const MEMORY_DURATION = 24 * 60 * 60 * 1000; // 24 Hours in milliseconds
+  let sessionTimer;
+  let countdownInterval;
+
+  function checkAuth() {
+    const authData = JSON.parse(localStorage.getItem("hsViewerAuth"));
+    const now = new Date().getTime();
+
+    if (authData && authData.email && (now - authData.loginTime < MEMORY_DURATION)) {
+      // Valid for 24 hours, show app and start the 1-hour view session
+      startAppSession();
+    } else {
+      // Show login
+      document.getElementById("loginOverlay").style.display = "flex";
+      document.getElementById("appContainer").style.display = "none";
+    }
+  }
+
+  function handleLogin() {
+    const email = document.getElementById("emailInput").value.trim();
+    const pass = document.getElementById("passInput").value.trim();
+    const errorMsg = document.getElementById("errorMsg");
+
+    if (!email) {
+      errorMsg.innerText = "Please enter your email.";
+      errorMsg.style.display = "block";
+      return;
+    }
+
+    if (pass === HARDCODED_PASS) {
+      const now = new Date().getTime();
+      localStorage.setItem("hsViewerAuth", JSON.stringify({ email: email, loginTime: now }));
+      startAppSession();
+    } else {
+      errorMsg.innerText = "Invalid Password. Try again.";
+      errorMsg.style.display = "block";
+    }
+  }
+
+  function startAppSession() {
+    document.getElementById("loginOverlay").style.display = "none";
+    document.getElementById("sessionBanner").style.display = "block";
+    document.getElementById("appContainer").style.display = "flex";
+    
+    // Start countdown timer for 1 Hour display
+    let timeLeft = 3600; // 60 minutes in seconds
+    countdownInterval = setInterval(() => {
+      timeLeft--;
+      let m = Math.floor(timeLeft / 60);
+      let s = timeLeft % 60;
+      document.getElementById("timeRemaining").innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+      if (timeLeft <= 0) clearInterval(countdownInterval);
+    }, 1000);
+
+    // Kick user out after 1 hour
+    sessionTimer = setTimeout(() => {
+      alert("Your 1-hour viewing session has expired.");
+      localStorage.removeItem("hsViewerAuth"); // Clear login
+      location.reload();
+    }, SESSION_DURATION);
+
+    // Load the first page
+    renderPage();
+  }
+
+  // --- VIEWER LOGIC ---
   const ui = {
     frame: document.getElementById("frame"),
     loader: document.getElementById("loader"),
@@ -150,14 +284,14 @@
     pageInfo: document.getElementById("pageInfo")
   };
 
-  // Maine yahan URLs ke aage ?email=himanshusehgal320@gmail.com lagaya hai.
-  // Yeh tabhi kaam karega jab aapki Apps Script "e.parameter.email" ko read karke process karti ho.
   const emailParam = "?email=himanshusehgal320@gmail.com";
 
+  // Maine yahan 4th element aapka Google Drive video embed format me daal diya hai
   const links = [
     "https://script.google.com/macros/s/AKfycbz2PE158kDLPkXeU1qcMFxiq0U8jUH7Wo2GvFvtk9La4LkJvc9C1rFcghLI_R7Y25iO/exec" + emailParam,
     "https://script.google.com/macros/s/AKfycbzjfF64KVVmYFEsq336yvQK6whF8SmltyuHSZq5gNWroisdR11d5bpby9AMNcaLpOynIw/exec" + emailParam,
-    "https://script.google.com/macros/s/AKfycby4LxQdpfLpPb3ieIzZ1woDIUnVFqbp8qrEpffLZjFTyvQfZcfAgrumthA9hdA4ykAh/exec" + emailParam
+    "https://script.google.com/macros/s/AKfycby4LxQdpfLpPb3ieIzZ1woDIUnVFqbp8qrEpffLZjFTyvQfZcfAgrumthA9hdA4ykAh/exec" + emailParam,
+    "https://drive.google.com/file/d/1b2NhfDye2QsYV0X9L0uYcF9dxolYYs6M/preview?autoplay=1&mute=1" 
   ];
 
   let currentPage = 0;
@@ -196,15 +330,8 @@
     }
   }
 
-  renderPage();
-
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('service-worker.js')
-        .then(() => console.log("✅ Service Worker Registered"))
-        .catch(err => console.error("❌ SW Error:", err));
-    });
-  }
+  // Initialize Auth Check on load
+  checkAuth();
 
 </script>
 
