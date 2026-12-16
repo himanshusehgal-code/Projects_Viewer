@@ -18,27 +18,29 @@ npx wrangler login
 
 The browser opens; sign in and authorize Wrangler.
 
-## B. Create the D1 database
+## B. Connect the D1 database you already created
 
-```powershell
-npx wrangler d1 create business-suite-db
-```
+You already created `business-suite-db` in the Cloudflare dashboard. **Do not run `wrangler d1 create` again.**
 
-Cloudflare prints a `database_id`. Copy it into `api/wrangler.jsonc`, replacing:
+The repository config is already set to your database ID:
 
 ```json
-"database_id": "REPLACE_WITH_D1_DATABASE_ID"
+"database_name": "business-suite-db",
+"database_id": "fc417304-75b5-41b0-aef1-7b3515205166",
+"binding": "DB"
 ```
 
-Keep the `database_name` as `business-suite-db` and binding name as `DB`.
+The Worker uses the binding name `DB` to access this database. If you ever recreate the D1 database, update the ID in `api/wrangler.jsonc` to the new ID.
 
-## C. Apply the database schema
+## C. Register the migration against your existing schema
+
+You manually created the five application tables in the D1 Console. The migration file uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, so it will not replace or delete those tables or their existing data. Run it once so Wrangler records migration `0001_initial_schema.sql` in its migration history:
 
 ```powershell
 npm run db:migrate:remote
 ```
 
-You should see migration `0001_initial_schema.sql` applied successfully. This creates authentication, sessions, app access, application records and audit tables.
+If Wrangler reports that a table or index already exists, stop and share the complete error before proceeding; do not drop the database.
 
 ## D. Configure the Worker secret
 
@@ -133,12 +135,12 @@ For a custom domain, add its exact origin (scheme + hostname, without a trailing
 | Project name | `business-suite-portal` (or your preferred unique name) |
 | Production branch | Your deployed branch, e.g. `feature/cloudflare-six-app-suite` or `main` |
 | Framework preset | `None` |
-| Root directory | `/` (repository root) |
+| Root directory | `cloudflare-six-systems` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
 
-5. Save and deploy. The build script copies the `web/` directory to `dist/`.
-6. Open the Pages URL and sign in with the temporary MIS account.
+4. Save and deploy. The build script copies the `web/` directory to `dist/`.
+5. Open the Pages URL and sign in with the temporary MIS account.
 
 No frontend environment variables are needed because the API URL is in `web/js/config.js`. If you prefer to use Pages variables later, add a build-time replacement step rather than exposing a secret.
 
