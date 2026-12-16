@@ -5,18 +5,11 @@ This suite uses **one Cloudflare Pages project** for the six frontend routes and
 ## A. Prerequisites
 
 - Cloudflare account (Free plan to start).
-- Node.js 20+ installed on your Windows PC.
+- A Cloudflare account connected to the GitHub repository. Local Node.js installation is not required for the Git-connected deployment.
 - GitHub repository containing this code.
 - Cloudflare account subdomain available for `workers.dev`.
 
-Open PowerShell in the project folder.
-
-```powershell
-npm install
-npx wrangler login
-```
-
-The browser opens; sign in and authorize Wrangler.
+The deployment is run by Cloudflare Workers Builds from GitHub. You do not need to install Node.js or Wrangler locally for the hosted deployment.
 
 ## B. Connect the D1 database you already created
 
@@ -32,15 +25,11 @@ The repository config is already set to your database ID:
 
 The Worker uses the binding name `DB` to access this database. If you ever recreate the D1 database, update the ID in `api/wrangler.jsonc` to the new ID.
 
-## C. Register the migration against your existing schema
+## C. Register pending migrations automatically during deployment
 
-You manually created the five application tables in the D1 Console. The migration file uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, so it will not replace or delete those tables or their existing data. Run it once so Wrangler records migration `0001_initial_schema.sql` in its migration history:
+You manually created the five application tables in the D1 Console. The migration file uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`, so it will not replace or delete those tables or their existing data.
 
-```powershell
-npm run db:migrate:remote
-```
-
-If Wrangler reports that a table or index already exists, stop and share the complete error before proceeding; do not drop the database.
+The `deploy:api` script now runs `wrangler d1 migrations apply --remote` first and only deploys the Worker if migrations succeed. This lets Cloudflare Workers Builds register the migration during the GitHub deployment; no local PowerShell command is required. If Wrangler reports a migration or schema error, stop and review the full error before proceeding. Do not drop the database.
 
 ## D. Deploy the API Worker
 
@@ -50,37 +39,33 @@ From the `cloudflare-six-systems` project folder:
 npm run deploy:api
 ```
 
-Wrangler prints a URL similar to:
+The current connected Cloudflare Worker is named `business-suite-portal`. Its live URL is:
 
-`https://business-suite-api.<your-account-subdomain>.workers.dev`
+`https://business-suite-portal.himanshusehgal320.workers.dev`
 
-Save the complete Worker URL; the frontend will need it in section F.
+The frontend configuration in `web/js/config.js` is already pointed to this URL. A direct request to the root `/` is not a website page; test the API using `/api/health` or `/api/meta`.
 
 ## E. Add the Worker secret
 
-Generate a strong random value locally:
+Add the secret in the Cloudflare dashboard:
 
-```powershell
-node -p "require('crypto').randomBytes(48).toString('hex')"
-```
+1. Workers & Pages → select `business-suite-portal` → **Settings → Variables and Secrets**.
+2. Click **Add** and choose type **Secret**.
+3. Variable name: `TOKEN_PEPPER`.
+4. Value: generate a unique random value of at least 48 bytes using a password manager or secure random generator. Do not reuse your GitHub/Cloudflare API token.
+5. Click **Deploy**.
 
-Copy the output, then run:
-
-```powershell
-npx wrangler secret put TOKEN_PEPPER --config api/wrangler.jsonc
-```
-
-Paste the generated value when Wrangler prompts you. Wrangler deploys the Worker when you add/update this secret. Never put this value in GitHub, `web/js/config.js`, Pages variables or frontend code.
+This is a Worker runtime secret, not the GitHub build API token. Never put its value in GitHub, `web/js/config.js`, Pages variables or frontend code.
 
 Test the API by opening the Worker URL with `/api/health` appended. Expected response includes `"ok":true`.
 
-## F. Set the frontend API URL
+## F. Frontend API URL
 
-Open `web/js/config.js` and replace the placeholder with the real Worker URL:
+The GitHub `main` branch already points `web/js/config.js` to:
 
 ```js
 window.BUSINESS_SUITE_CONFIG = {
-  apiBase: "https://business-suite-api.<your-account-subdomain>.workers.dev"
+  apiBase: "https://business-suite-portal.himanshusehgal320.workers.dev"
 };
 ```
 
@@ -88,11 +73,7 @@ Do not add `/api` to the end; the frontend adds `/api/...` itself.
 
 ## G. Seed the first MIS account
 
-After the migration and Worker secret are configured:
-
-```powershell
-npm run seed:mis -- --remote
-```
+After the migration and Worker secret are configured, the MIS bootstrap account must be created using the seed script against the remote D1 database. This script is not run automatically during every deployment; it is a one-time setup operation. Run it from a trusted local project checkout or a controlled CI one-off command. Do not paste a plain-text password into GitHub.
 
 Initial credentials:
 
@@ -118,7 +99,7 @@ npm run seed:mis -- --remote
 
 | Setting | Value |
 |---|---|
-| Project name | `business-suite-portal` (or another available name) |
+| Project name | `business-suite-portal` (or another available Pages project name) |
 | Production branch | `main` |
 | Framework preset | `None` |
 | Root directory | `cloudflare-six-systems` |
