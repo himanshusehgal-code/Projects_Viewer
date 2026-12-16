@@ -147,7 +147,7 @@ async function verifyPassword(password, encoded) {
   const parts = String(encoded || "").split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2") return false;
   const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 600000) return false;
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 100000) return false;
   const salt = fromB64(parts[2]);
   const expected = fromB64(parts[3]);
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
@@ -157,7 +157,7 @@ async function verifyPassword(password, encoded) {
   for (let i = 0; i < actual.length; i++) diff |= actual[i] ^ expected[i];
   return diff === 0;
 }
-async function makePasswordHash(password, iterations = 210000) {
+async function makePasswordHash(password, iterations = 100000) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
   const digest = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, 256);
