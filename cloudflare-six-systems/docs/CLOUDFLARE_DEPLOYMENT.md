@@ -1,0 +1,215 @@
+# Cloudflare deployment — complete setup
+
+This suite uses **one Cloudflare Pages project** for the six frontend routes and **one Cloudflare Worker + one D1 database** for the shared API and data. This is deliberate: Cloudflare Pages currently documents a maximum of five Pages projects connected to the same repository, so six separate Pages projects from one monorepo would hit that limit. The six business systems remain separately navigable modules.
+
+## A. Prerequisites
+
+- Cloudflare account (Free plan to start).
+- Node.js 20+ installed on your Windows PC.
+- GitHub repository containing this code.
+- Cloudflare account subdomain available for `workers.dev`.
+
+Open PowerShell in the project folder.
+
+```powershell
+npm install
+npx wrangler login
+```
+
+The browser opens; sign in and authorize Wrangler.
+
+## B. Create the D1 database
+
+```powershell
+npx wrangler d1 create business-suite-db
+```
+
+Cloudflare prints a `database_id`. Copy it into `api/wrangler.jsonc`, replacing:
+
+```json
+"database_id": "REPLACE_WITH_D1_DATABASE_ID"
+```
+
+Keep the `database_name` as `business-suite-db` and binding name as `DB`.
+
+## C. Apply the database schema
+
+```powershell
+npm run db:migrate:remote
+```
+
+You should see migration `0001_initial_schema.sql` applied successfully. This creates authentication, sessions, app access, application records and audit tables.
+
+## D. Configure the Worker secret
+
+Generate a strong random value locally:
+
+```powershell
+node -p "require('crypto').randomBytes(48).toString('hex')"
+```
+
+Copy the output, then run:
+
+```powershell
+npx wrangler secret put TOKEN_PEPPER --config api/wrangler.jsonc
+```
+
+Paste the generated value into the Wrangler prompt. Never put this value in GitHub, `web/js/config.js`, Pages variables or frontend code.
+
+## E. Deploy the API Worker
+
+```powershell
+npm run deploy:api
+```
+
+Wrangler prints a URL similar to:
+
+`https://business-suite-api.<your-account-subdomain>.workers.dev`
+
+Open this URL with `/api/health` appended. Expected response includes `"ok":true`.
+
+## F. Set the frontend API URL
+
+Open `web/js/config.js` and replace the placeholder with the real Worker URL:
+
+```js
+window.BUSINESS_SUITE_CONFIG = {
+  apiBase: "https://business-suite-api.<your-account-subdomain>.workers.dev"
+};
+```
+
+Do not add `/api` to the end; the frontend adds `/api/...` itself.
+
+## G. Seed the first MIS account
+
+After the migration and Worker secret are configured:
+
+```powershell
+npm run seed:mis -- --remote
+```
+
+Initial credentials:
+
+- Username: `MIS`
+- Temporary password: `mis@123`
+
+The script creates a salted PBKDF2 password hash and assigns the MIS role access to all six modules. It does not reset an existing MIS account because it uses `ON CONFLICT DO NOTHING`. The first login forces a password change; choose a new password of at least 12 characters.
+
+To use a different initial login, set environment variables before running the script:
+
+```powershell
+$env:MIS_USERNAME="MIS"
+$env:MIS_PASSWORD="Your-Long-Temporary-Password"
+$env:MIS_DISPLAY_NAME="MIS Database Manager"
+npm run seed:mis -- --remote
+```
+
+## H. Configure CORS for the Pages website
+
+1. Deploy the Pages project once (next section) to obtain its URL, for example `https://business-suite-portal.pages.dev`.
+2. Open `api/wrangler.jsonc` and add the exact Pages origin to the `CORS_ORIGINS` list. Keep localhost entries for development if needed:
+
+```json
+"CORS_ORIGINS": "https://business-suite-portal.pages.dev,http://localhost:8787,http://127.0.0.1:8787"
+```
+
+3. Redeploy the API:
+
+```powershell
+npm run deploy:api
+```
+
+For a custom domain, add its exact origin (scheme + hostname, without a trailing slash) to `CORS_ORIGINS`, then redeploy the Worker.
+
+## I. Deploy the frontend to Cloudflare Pages
+
+1. Push the project folder to a GitHub repository and open Cloudflare Dashboard.
+2. Go to **Workers & Pages → Create application → Pages → Connect to Git**.
+3. Select the GitHub repository and the branch containing this code.
+4. Build configuration:
+
+| Setting | Value |
+|---|---|
+| Project name | `business-suite-portal` (or your preferred unique name) |
+| Production branch | Your deployed branch, e.g. `feature/cloudflare-six-app-suite` or `main` |
+| Framework preset | `None` |
+| Root directory | `/` (repository root) |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+5. Save and deploy. The build script copies the `web/` directory to `dist/`.
+6. Open the Pages URL and sign in with the temporary MIS account.
+
+No frontend environment variables are needed because the API URL is in `web/js/config.js`. If you prefer to use Pages variables later, add a build-time replacement step rather than exposing a secret.
+
+## J. Where to access each system
+
+All routes live under the same Pages domain:
+
+| System | Route |
+|---|---|
+| MIS Management | `/mis` |
+| Task Delegation | `/tasks` |
+| Inventory Management | `/inventory` |
+| CRM & Leads | `/crm` |
+| HR & Leave | `/hr` |
+| Procurement | `/procurement` |
+| Database Manager | `/database` |
+| User Management | `/users` |
+| Audit History | `/audit` |
+
+The `_redirects` file provides single-page-app route fallback.
+
+## K. Add more users and permissions
+
+Sign in as MIS → **User Management → Add user**.
+
+- `MIS`: all six applications, full CRUD, CSV tools, database manager and user management.
+- `EDITOR`: create/update/delete in selected apps.
+- `VIEWER`: read-only in selected apps.
+- `SUPER_ADMIN`: system-wide rights; only an existing Super Admin can create another Super Admin.
+
+All newly created accounts must change their temporary password on first sign-in.
+
+## L. CSV import/export
+
+1. Open the desired app/table.
+2. Select **Export CSV** to get a correctly headed template.
+3. Keep the `id` column for updates; remove/leave it blank for new rows.
+4. Choose **Import CSV**, select the file and preview row count/columns.
+5. Select `Upsert`, `Insert` or `Update` and confirm.
+6. Inspect row-level errors and the Audit History screen.
+
+A single import is limited to 100 data rows. Split bigger files before uploading. Export downloads up to 5,000 rows per run; use search filters to export a larger table in smaller batches.
+
+## M. Local development
+
+1. Keep the D1 ID configured in `api/wrangler.jsonc`.
+2. Run API locally:
+
+```powershell
+npm run dev:api
+```
+
+3. For Pages local preview, build and run a static server on `dist/` (for example `npx wrangler pages dev dist`).
+4. Set `CORS_ORIGINS` to the local Pages URL printed by Wrangler and add that exact origin to the Worker vars before local testing.
+
+## N. Backup and recovery
+
+- D1 Free includes limited Time Travel; treat it as short-term recovery, not the only backup.
+- Export business tables regularly using the MIS CSV export screen.
+- Store exports outside the same Cloudflare account (for example encrypted storage or a controlled backup repository).
+- Test a restore into a separate D1 database before relying on backups.
+- Never export the `users`, `sessions` or internal token data to a shared business CSV.
+
+## O. Free plan notes
+
+Cloudflare Free quotas can change. Current documented D1 Free limits include 10 databases per account, 500 MB per database, 5 GB aggregate D1 storage, 5 million rows read/day and 100,000 rows written/day. Workers Free currently has 100,000 requests/day and a 10 ms CPU time limit per invocation. Pages Free currently allows 500 builds/month and one build running at a time. The import cap of 100 rows is a deliberate conservative default; monitor Worker CPU and D1 usage before increasing it.
+
+Official references:
+
+- https://developers.cloudflare.com/pages/configuration/build-configuration/
+- https://developers.cloudflare.com/pages/configuration/monorepos/
+- https://developers.cloudflare.com/d1/platform/limits/
+- https://developers.cloudflare.com/workers/platform/limits/
+- https://developers.cloudflare.com/d1/reference/migrations/
