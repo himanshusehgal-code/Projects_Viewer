@@ -5,7 +5,13 @@ const username = process.env.MIS_USERNAME || "MIS";
 const password = process.env.MIS_PASSWORD || "mis@123";
 const displayName = (process.env.MIS_DISPLAY_NAME || "MIS Database Manager").trim();
 const remote = process.argv.includes("--remote");
-if (password.length < 8) throw new Error("MIS_PASSWORD must contain at least 8 characters.");
+// The requested MIS bootstrap credential is a one-time exception. It is
+// created with must_change_password=1 and must be replaced at first login.
+// All other bootstrap passwords must be at least 12 characters.
+const isRequestedBootstrap = username.toLowerCase() === "mis" && password === "mis@123";
+if (password.length < 12 && !isRequestedBootstrap) {
+  throw new Error("MIS_PASSWORD must contain at least 12 characters (the exact MIS/mis@123 bootstrap credential is the only exception).");
+}
 const crypto = webcrypto;
 const salt = crypto.getRandomValues(new Uint8Array(16));
 const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
@@ -24,7 +30,8 @@ const sql = `INSERT INTO users (id, username, display_name, password_hash, role,
 const args = ["wrangler", "d1", "execute", "business-suite-db", remote ? "--remote" : "--local", "--command", sql, "--config", "api/wrangler.jsonc"];
 const result = spawnSync(process.platform === "win32" ? "npx.cmd" : "npx", args, { stdio: "inherit", shell: process.platform === "win32" });
 if (result.status !== 0) process.exit(result.status || 1);
-console.log("\nMIS bootstrap command completed. If this was a new database, sign in once and change the temporary password immediately.");
+console.log("\nMIS bootstrap command completed. Sign in once and immediately replace the temporary password (minimum 12 characters).");
 console.log(`Username: ${username}`);
 console.log(`Temporary password: ${password}`);
 console.log("Password is stored as a salted PBKDF2 hash; this script does not put the plain password in the database.");
+if (isRequestedBootstrap) console.warn("SECURITY WARNING: MIS/mis@123 is a short-lived bootstrap credential. Change it immediately after the first login.");
