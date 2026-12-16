@@ -6,7 +6,7 @@
   "workers_dev": true,
   "observability": { "enabled": true },
   "vars": {
-    "CORS_ORIGINS": "http://localhost:8787,http://127.0.0.1:8787"
+    "CORS_ORIGINS": "https://projects-viewer.pages.dev,http://localhost:8787,http://127.0.0.1:8787"
   },
   "d1_databases": [
     {
