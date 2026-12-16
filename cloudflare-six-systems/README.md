@@ -45,7 +45,7 @@ The Pages output is `dist/`. For local frontend-only preview, run any static ser
 
 ## Cloudflare setup
 
-Follow [`docs/CLOUDFLARE_DEPLOYMENT.md`](docs/CLOUDFLARE_DEPLOYMENT.md) for Cloudflare and [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md) for pushing to a new GitHub repository. Create one D1 database, apply migrations, set the Worker secret, deploy the API, update `web/js/config.js` with the Worker URL, then deploy Pages.
+The repository is a monorepo; configure Cloudflare Pages Root directory as `cloudflare-six-systems` (not the repository root). Follow [`docs/CLOUDFLARE_DEPLOYMENT.md`](docs/CLOUDFLARE_DEPLOYMENT.md) for Cloudflare and [`docs/GITHUB_SETUP.md`](docs/GITHUB_SETUP.md) for pushing to a new GitHub repository. Create one D1 database, apply migrations, set the Worker secret, deploy the API, update `web/js/config.js` with the Worker URL, then deploy Pages.
 
 ## Initial MIS account
 
@@ -59,7 +59,7 @@ Default username: `MIS`
 
 Default temporary password: `mis@123`
 
-Override before running the script with `MIS_USERNAME`, `MIS_PASSWORD`, and `MIS_DISPLAY_NAME`. The script refuses passwords shorter than 8 characters. The default exists only to bootstrap the first login; change it immediately in the app.
+The exact requested `MIS` / `mis@123` credential is allowed only as a one-time bootstrap exception and is forced to change at first login. Any other configured bootstrap password must be at least 12 characters. Override before running the script with `MIS_USERNAME`, `MIS_PASSWORD`, and `MIS_DISPLAY_NAME`. The default exists only to bootstrap the first login; change it immediately in the app.
 
 ## Roles
 
