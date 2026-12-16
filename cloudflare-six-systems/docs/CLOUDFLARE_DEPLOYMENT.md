@@ -42,7 +42,21 @@ npm run db:migrate:remote
 
 If Wrangler reports that a table or index already exists, stop and share the complete error before proceeding; do not drop the database.
 
-## D. Configure the Worker secret
+## D. Deploy the API Worker
+
+From the `cloudflare-six-systems` project folder:
+
+```powershell
+npm run deploy:api
+```
+
+Wrangler prints a URL similar to:
+
+`https://business-suite-api.<your-account-subdomain>.workers.dev`
+
+Save the complete Worker URL; the frontend will need it in section F.
+
+## E. Add the Worker secret
 
 Generate a strong random value locally:
 
@@ -56,19 +70,9 @@ Copy the output, then run:
 npx wrangler secret put TOKEN_PEPPER --config api/wrangler.jsonc
 ```
 
-Paste the generated value into the Wrangler prompt. Never put this value in GitHub, `web/js/config.js`, Pages variables or frontend code.
+Paste the generated value when Wrangler prompts you. Wrangler deploys the Worker when you add/update this secret. Never put this value in GitHub, `web/js/config.js`, Pages variables or frontend code.
 
-## E. Deploy the API Worker
-
-```powershell
-npm run deploy:api
-```
-
-Wrangler prints a URL similar to:
-
-`https://business-suite-api.<your-account-subdomain>.workers.dev`
-
-Open this URL with `/api/health` appended. Expected response includes `"ok":true`.
+Test the API by opening the Worker URL with `/api/health` appended. Expected response includes `"ok":true`.
 
 ## F. Set the frontend API URL
 
