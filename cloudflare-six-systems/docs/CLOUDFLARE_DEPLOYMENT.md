@@ -106,43 +106,46 @@ $env:MIS_DISPLAY_NAME="MIS Database Manager"
 npm run seed:mis -- --remote
 ```
 
-## H. Configure CORS for the Pages website
+## H. Deploy the frontend to Cloudflare Pages
 
-1. Deploy the Pages project once (next section) to obtain its URL, for example `https://business-suite-portal.pages.dev`.
-2. Open `api/wrangler.jsonc` and add the exact Pages origin to the `CORS_ORIGINS` list. Keep localhost entries for development if needed:
-
-```json
-"CORS_ORIGINS": "https://business-suite-portal.pages.dev,http://localhost:8787,http://127.0.0.1:8787"
-```
-
-3. Redeploy the API:
-
-```powershell
-npm run deploy:api
-```
-
-For a custom domain, add its exact origin (scheme + hostname, without a trailing slash) to `CORS_ORIGINS`, then redeploy the Worker.
-
-## I. Deploy the frontend to Cloudflare Pages
-
-1. Push the project folder to a GitHub repository and open Cloudflare Dashboard.
-2. Go to **Workers & Pages → Create application → Pages → Connect to Git**.
-3. Select the GitHub repository and the branch containing this code.
-4. Build configuration:
+1. Open Cloudflare Dashboard → **Workers & Pages → Create application → Pages → Connect to Git**.
+2. Select GitHub repository `Projects_Viewer` and production branch `main`.
+3. Set the build configuration exactly as follows:
 
 | Setting | Value |
 |---|---|
-| Project name | `business-suite-portal` (or your preferred unique name) |
-| Production branch | Your deployed branch, e.g. `feature/cloudflare-six-app-suite` or `main` |
+| Project name | `business-suite-portal` (or another available name) |
+| Production branch | `main` |
 | Framework preset | `None` |
 | Root directory | `cloudflare-six-systems` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
 
-4. Save and deploy. The build script copies the `web/` directory to `dist/`.
-5. Open the Pages URL and sign in with the temporary MIS account.
+4. Save and deploy. The build script copies `web/` to `dist/`.
+5. Copy the Pages URL Cloudflare gives you, for example `https://business-suite-portal.pages.dev`.
 
-No frontend environment variables are needed because the API URL is in `web/js/config.js`. If you prefer to use Pages variables later, add a build-time replacement step rather than exposing a secret.
+**Important:** The Pages site may not be able to call the API until you complete section I and add the exact Pages origin to Worker CORS settings.
+
+No frontend environment variables are needed; the API URL is configured in `web/js/config.js`.
+
+## I. Allow the Pages website to call the API (CORS)
+
+After Pages has deployed and given you its URL:
+
+1. Open `api/wrangler.jsonc` and add the exact Pages origin to `CORS_ORIGINS`. Include the scheme and hostname, without a trailing slash:
+
+```json
+"CORS_ORIGINS": "https://business-suite-portal.pages.dev,http://localhost:8787,http://127.0.0.1:8787"
+```
+
+Replace the example hostname with your actual Pages URL.
+2. From the `cloudflare-six-systems` folder, redeploy the API:
+
+```powershell
+npm run deploy:api
+```
+
+3. Open the Pages URL and test the login screen. If the API URL in `web/js/config.js` is already set to your Worker URL, the app should connect. Otherwise update that file with the Worker URL from section F, commit and push it to `main`, then let Pages rebuild.
 
 ## J. Where to access each system
 
