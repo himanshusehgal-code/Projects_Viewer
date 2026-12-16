@@ -1,5 +1,4 @@
-// After deploying the API Worker, replace this URL with its workers.dev URL.
-// Example: https://business-suite-api.your-account.workers.dev
+// Production API Worker deployed through Cloudflare Workers Builds.
 window.BUSINESS_SUITE_CONFIG = {
-  apiBase: "https://YOUR-WORKER-SUBDOMAIN.workers.dev"
+  apiBase: "https://business-suite-portal.himanshusehgal320.workers.dev"
 };
