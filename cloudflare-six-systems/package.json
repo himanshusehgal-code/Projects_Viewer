@@ -1,0 +1,19 @@
+{
+  "name": "cloudflare-six-systems-suite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Six role-based business applications on Cloudflare Pages and D1",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "dev:api": "wrangler dev --config api/wrangler.jsonc",
+    "deploy:api": "wrangler deploy --config api/wrangler.jsonc",
+    "db:create": "wrangler d1 create business-suite-db",
+    "db:migrate:local": "wrangler d1 migrations apply business-suite-db --local --config api/wrangler.jsonc",
+    "db:migrate:remote": "wrangler d1 migrations apply business-suite-db --remote --config api/wrangler.jsonc",
+    "seed:mis": "node scripts/seed-mis.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
