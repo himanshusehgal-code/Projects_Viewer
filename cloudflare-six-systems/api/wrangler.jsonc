@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "business-suite-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "fc417304-75b5-41b0-aef1-7b3515205166",
       "migrations_dir": "migrations"
     }
   ]
