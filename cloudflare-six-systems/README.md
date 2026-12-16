@@ -25,7 +25,7 @@ All six systems share one responsive web shell, one Cloudflare Worker API and on
 
 - D1 is SQLite-compatible persistent storage. Do not store a `.sqlite` file in the Pages output directory.
 - The Database Manager exposes approved business tables (logical datasets) and their CRUD/CSV operations. It does **not** expose arbitrary SQL or internal authentication/session tables to the browser.
-- User passwords are PBKDF2-SHA-256 hashes with unique random salts. The API stores only hashed bearer-session tokens.
+- User passwords are PBKDF2-SHA-256 hashes with unique random salts using 100,000 iterations (the supported Cloudflare Workers WebCrypto limit). The API stores only hashed bearer-session tokens.
 - The initial MIS account is created by a local seed script. Its first password is `mis@123` and it is forced to change it after the first login. Do not reuse this password elsewhere.
 - Set a strong `TOKEN_PEPPER` Worker secret before deployment.
 - CSV import supports insert, update-by-ID and upsert-by-ID. Preview the file before confirming. Each upload is limited to 100 rows to fit the Cloudflare Free D1/Worker constraints; split larger files.
