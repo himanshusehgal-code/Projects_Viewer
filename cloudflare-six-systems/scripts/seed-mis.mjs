@@ -15,7 +15,7 @@ if (password.length < 12 && !isRequestedBootstrap) {
 const crypto = webcrypto;
 const salt = crypto.getRandomValues(new Uint8Array(16));
 const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-const iterations = 210000;
+const iterations = 100000;
 const digest = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations, hash: "SHA-256" }, key, 256);
 const b64 = (bytes) => Buffer.from(bytes).toString("base64");
 const hash = `pbkdf2$${iterations}$${b64(salt)}$${b64(digest)}`;
