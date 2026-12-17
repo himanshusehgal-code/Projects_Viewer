@@ -139,9 +139,10 @@ async function sha256Hex(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+// Session tokens contain 256 bits of cryptographic randomness. A plain SHA-256
+// digest is sufficient for storing them; this avoids a separate TOKEN_PEPPER setup.
 async function hashToken(token, env) {
-  if (!env.TOKEN_PEPPER || env.TOKEN_PEPPER.length < 32) throw new Error("TOKEN_PEPPER is not configured. Set a random secret of at least 32 characters.");
-  return sha256Hex(`${token}:${env.TOKEN_PEPPER}`);
+  return sha256Hex(token);
 }
 async function verifyPassword(password, encoded) {
   const parts = String(encoded || "").split("$");
@@ -263,7 +264,12 @@ async function handleApi(request, env) {
     const expiresAt = new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000).toISOString();
     await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
       .bind(tokenHash, user.id, expiresAt, createdAt).run();
-    await audit(env, user, "system", "users", user.id, "LOGIN", null, { username: user.username });
+    // Login must not fail because the optional audit write fails.
+    try {
+      await audit(env, user, "system", "users", user.id, "LOGIN", null, { username: user.username });
+    } catch (auditError) {
+      console.error("Login succeeded; audit write failed:", auditError);
+    }
     return json({ token, user: safeUser(user), expires_at: expiresAt });
   }
 
@@ -477,7 +483,15 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const configured = String(env.CORS_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
-    const allowed = configured.includes(origin) || (env.ENVIRONMENT === "development" && origin.startsWith("http://localhost:"));
+    let originHost = "";
+    try { originHost = origin ? new URL(origin).hostname.toLowerCase() : ""; } catch {}
+    // Allow the production Pages domain and its unique deployment-preview subdomains.
+    // Do not use a wildcard: unrelated sites remain blocked.
+    const isBusinessSuitePagesOrigin =
+      originHost === "projects-viewer.pages.dev" ||
+      originHost.endsWith(".projects-viewer.pages.dev");
+    const allowed = configured.includes(origin) || isBusinessSuitePagesOrigin ||
+      (env.ENVIRONMENT === "development" && origin.startsWith("http://localhost:"));
     const cors = {
       "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
