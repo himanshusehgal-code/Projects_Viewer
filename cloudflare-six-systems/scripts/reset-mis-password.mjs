@@ -31,6 +31,6 @@ SELECT changes() AS updated_rows;`;
 const args = ["wrangler", "d1", "execute", "business-suite-db", remote ? "--remote" : "--local", "--command", sql, "--config", "api/wrangler.jsonc"];
 const result = spawnSync(process.platform === "win32" ? "npx.cmd" : "npx", args, { stdio: "inherit", shell: process.platform === "win32" });
 if (result.status !== 0) process.exit(result.status || 1);
-console.log("\\nMIS password reset command completed. Confirm updated_rows is 1 in the output.");
+console.log("\nMIS password reset command completed. Confirm updated_rows is 1 in the output.");
 console.log("The password was stored as a salted PBKDF2 hash, not plaintext.");
 console.log("Clear the MIS_PASSWORD environment variable after this command.");
