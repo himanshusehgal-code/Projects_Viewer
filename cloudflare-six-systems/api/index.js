@@ -242,7 +242,7 @@ async function handleApi(request, env) {
     const body = await readJson(request);
     // Username matching is case-insensitive and ignores whitespace.
     // Passwords are intentionally NOT trimmed or lowercased: they remain case-sensitive.
-    const username = String(body.username || "").toLowerCase().replace(/\\s+/g, "");
+    const username = String(body.username || "").toLowerCase().replace(/\s+/g, "");
     const password = String(body.password || "");
     if (!username || !password) return json({ error: "Enter username and password." }, 400);
     const user = await env.DB.prepare(
