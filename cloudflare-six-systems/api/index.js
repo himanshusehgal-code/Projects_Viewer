@@ -240,11 +240,23 @@ async function handleApi(request, env) {
 
   if (path === "/api/auth/login" && method === "POST") {
     const body = await readJson(request);
-    const username = String(body.username || "").trim();
+    // Username matching is case-insensitive and ignores whitespace.
+    // Passwords are intentionally NOT trimmed or lowercased: they remain case-sensitive.
+    const username = String(body.username || "").toLowerCase().replace(/\\s+/g, "");
     const password = String(body.password || "");
     if (!username || !password) return json({ error: "Enter username and password." }, 400);
-    const user = await env.DB.prepare("SELECT * FROM users WHERE username = ? COLLATE NOCASE AND active = 1").bind(username).first();
-    if (!user || !(await verifyPassword(password, user.password_hash))) return json({ error: "Invalid username or password." }, 401);
+    const user = await env.DB.prepare(
+      "SELECT * FROM users WHERE LOWER(REPLACE(username, ' ', '')) = ? AND active = 1 LIMIT 1"
+    ).bind(username).first();
+    if (!user) return json({ error: "Invalid username or password." }, 401);
+    let passwordMatches = false;
+    try {
+      passwordMatches = await verifyPassword(password, user.password_hash);
+    } catch (error) {
+      console.error("Login password verification failed:", error);
+      return json({ error: "The stored password hash is invalid. Ask an administrator to reset this user's password." }, 500);
+    }
+    if (!passwordMatches) return json({ error: "Invalid username or password." }, 401);
     const token = base64Url(crypto.getRandomValues(new Uint8Array(32)));
     const tokenHash = await hashToken(token, env);
     const createdAt = nowIso();
