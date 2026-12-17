@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 // The password must be at least 12 characters. It is salted and PBKDF2-hashed
 // with 100,000 iterations to match the Cloudflare Worker WebCrypto limit.
 
-const username = String(process.env.MIS_USERNAME || "MIS").toLowerCase().replace(/\\s+/g, "");
+const username = String(process.env.MIS_USERNAME || "MIS").toLowerCase().replace(/\s+/g, "");
 const password = String(process.env.MIS_PASSWORD || "");
 if (!password || password.length < 12) {
   throw new Error("Set MIS_PASSWORD to a new password of at least 12 characters before running this script.");
