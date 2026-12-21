@@ -213,16 +213,30 @@ async function auditPage() {
 }
 
 async function render() {
-  if (!state.user || !state.metadata) return loginScreen();
-  const current = route();
-  if (current === "/users") return userPage();
-  if (current === "/audit") return auditPage();
-  if (current === "/database") {
-    const appId = state.databaseApp || "mis";
-    return workspacePage(appId, true);
+  if (!state.user || !state.metadata) {
+    loginScreen();
+    return;
   }
-  const app = appForRoute(current);
-  return workspacePage(app.id, false);
+
+  const current = route();
+  let page;
+
+  if (current === "/users") {
+    page = await userPage();
+  } else if (current === "/audit") {
+    page = await auditPage();
+  } else if (current === "/database") {
+    const appId = state.databaseApp || "mis";
+    page = await workspacePage(appId, true);
+  } else {
+    const app = appForRoute(current);
+    page = await workspacePage(app.id, false);
+  }
+
+  // Page builders return HTML; mount it into the application root.
+  // Without this assignment the static "Loading Business Suite..." shell
+  // remains visible even after all API requests have completed.
+  appRoot.innerHTML = page;
 }
 
 function fieldInput(field, value = "") {
