@@ -69,15 +69,21 @@ async function doLogin(event) {
 }
 
 async function loadMetadata() {
-  state.metadata = await api("/api/meta");
-  const me = await api("/api/auth/me");
+  const [metadata, me] = await Promise.all([api("/api/meta"), api("/api/auth/me")]);
+  state.metadata = metadata;
   state.user = me.user;
 }
 
 async function boot() {
   if (!getToken()) return loginScreen();
-  try { await loadMetadata(); render(); }
-  catch (error) { setToken(""); loginScreen(error.message); }
+  appRoot.innerHTML = `<main class="boot-screen"><div class="boot-mark">B</div><p>Connecting to Business Suite…</p><small>Checking your secure session</small></main>`;
+  try {
+    await loadMetadata();
+    await render();
+  } catch (error) {
+    setToken("");
+    loginScreen(error.message);
+  }
 }
 
 function shell(content, activeRoute = "") {
